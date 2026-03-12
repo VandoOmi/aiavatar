@@ -1,0 +1,48 @@
+# AI Avatar - Zentrale Konfiguration
+# Alle Provider und Parameter werden hier konfiguriert.
+# Um einen Provider zu wechseln, ändere einfach den "provider"-Wert.
+
+server:
+  host: "127.0.0.1"
+  port: 8765
+  cors_origins:
+    - "http://localhost:1420"   # Tauri dev
+    - "http://localhost:5173"   # Vite dev
+    - "tauri://localhost"       # Tauri production
+
+llm:
+  provider: "ollama"
+  ollama:
+    base_url: "http://localhost:11434"
+    model: "mistral"
+    system_prompt: >
+      Du bist ein freundlicher AI-Avatar-Assistent. Du kannst Deutsch und Englisch sprechen.
+      Antworte kurz und natürlich, als wärst du in einem echten Gespräch.
+      Halte deine Antworten auf 2-3 Sätze, es sei denn der Nutzer fragt nach einer ausführlichen Erklärung.
+    temperature: 0.7
+    max_tokens: 512
+
+tts:
+  provider: "piper"
+  piper:
+    voices:
+      de: "de_DE-thorsten-medium"
+      en: "en_US-lessac-medium"
+    default_language: "de"
+    speed: 1.0
+    data_dir: "./tts_models"
+
+stt:
+  provider: "faster-whisper"
+  faster_whisper:
+    model_size: "small"
+    device: "cuda"          # "cuda" oder "cpu"
+    compute_type: "float16" # "float16" (GPU) oder "int8" (CPU)
+    language: null           # null = auto-detect, oder "de" / "en"
+
+avatar:
+  idle_blink_min_interval: 3.0
+  idle_blink_max_interval: 7.0
+  idle_sway_speed: 0.5
+  idle_sway_amount: 3.0
+  lip_sync_smoothing: 0.3
