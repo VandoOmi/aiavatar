@@ -16,7 +16,7 @@ export function streamChat(
   history: ChatMessage[],
   callbacks: StreamCallback
 ): () => void {
-  const ws = apiWs("/ws/chat");
+  const ws = apiWs("/api/ws/chat");
   let closed = false;
 
   ws.onopen = () => {

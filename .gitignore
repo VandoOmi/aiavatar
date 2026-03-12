@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+venv/
+.venv/
+
+# TTS Models (large binary files — download separately, see README)
+backend/tts_models/*.onnx
+backend/tts_models/*.onnx.json
+
+# Node.js
+node_modules/
+
+# Vite / Build
+frontend/dist/
+
+# Tauri
+frontend/src-tauri/target/
+frontend/src-tauri/gen/schemas/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Ollama installer
+OllamaSetup.exe

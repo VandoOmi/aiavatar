@@ -26,7 +26,7 @@ tts:
   provider: "piper"
   piper:
     voices:
-      de: "de_DE-thorsten-medium"
+      de: "de_DE-kerstin-low"
       en: "en_US-lessac-medium"
     default_language: "de"
     speed: 1.0

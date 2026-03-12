@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import logging
 import struct
@@ -25,7 +26,11 @@ class PiperTTS(BaseTTS):
     def __init__(self, config: AppConfig) -> None:
         self._config = config.tts.piper
         self._voices = self._config.voices
-        self._data_dir = Path(self._config.data_dir)
+        # Resolve relative paths against the backend directory
+        data_path = Path(self._config.data_dir)
+        if not data_path.is_absolute():
+            data_path = Path(__file__).resolve().parent.parent.parent.parent / data_path
+        self._data_dir = data_path
         self._piper_voice_cache: dict[str, object] = {}
 
     def _get_voice_name(self, language: str | None) -> str:
@@ -103,18 +108,21 @@ class PiperTTS(BaseTTS):
                     logger.info("Downloading Piper voice model: %s", voice_name)
                     await self._download_voice(voice_name)
 
-                self._piper_voice_cache[voice_name] = PiperVoice.load(str(model_path))
+                self._piper_voice_cache[voice_name] = await asyncio.to_thread(
+                    PiperVoice.load, str(model_path)
+                )
 
             voice = self._piper_voice_cache[voice_name]
 
-            # Synthesize — Piper gibt PCM-Daten zurück
-            pcm_chunks: list[bytes] = []
+            # Synthesize in thread pool (CPU-bound, blocks event loop otherwise)
+            def _do_synthesize():
+                pcm_chunks: list[bytes] = []
+                for chunk in voice.synthesize(text):
+                    pcm_chunks.append(chunk.audio_int16_bytes)
+                return b"".join(pcm_chunks)
+
             sample_rate = voice.config.sample_rate
-
-            for audio_bytes in voice.synthesize_stream_raw(text):
-                pcm_chunks.append(audio_bytes)
-
-            pcm_data = b"".join(pcm_chunks)
+            pcm_data = await asyncio.to_thread(_do_synthesize)
 
             # Lip-Sync-Daten extrahieren
             lip_sync = self._extract_lip_sync(pcm_data, sample_rate)
