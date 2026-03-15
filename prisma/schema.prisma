@@ -70,8 +70,10 @@ model MarketOrder {
   lastSeen     DateTime @default(now())
 
   @@index([typeId, regionId])
+  @@index([typeId, isBuyOrder, regionId])
   @@index([locationId])
   @@index([isBuyOrder, typeId])
+  @@index([isBuyOrder, regionId, typeId])
 }
 
 model MarketHistory {
@@ -99,19 +101,23 @@ model GlobalPrice {
 // ── Alerts ────────────────────────────────────────────────────
 
 model PriceAlert {
-  id               Int       @id @default(autoincrement())
-  userId           String
-  typeId           Int
-  regionId         Int?
-  thresholdPercent Float
-  isActive         Boolean   @default(true)
-  lastTriggered    DateTime?
-  createdAt        DateTime  @default(now())
+  id            Int       @id @default(autoincrement())
+  userId        String
+  typeId        Int?      // null = alle Gegenstände
+  typeName      String    @default("")
+  regionId      Int?
+  regionName    String?
+  condition     String    // sell_below, sell_above, buy_below, buy_above, margin_above
+  targetValue   Float
+  isActive      Boolean   @default(true)
+  lastTriggered DateTime?
+  createdAt     DateTime  @default(now())
 
   user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   notifications AlertNotification[]
 
   @@index([userId, isActive])
+  @@index([isActive, typeId])
 }
 
 model AlertNotification {
@@ -138,4 +144,27 @@ model ETagCache {
   etag      String
   expiresAt DateTime
   updatedAt DateTime @default(now())
+}
+
+// ── Pre-computed Market Summary ───────────────────────────────
+
+model MarketSummary {
+  typeId      Int    @id
+  typeName    String @default("")
+  sellPrice   Float  @default(0)
+  buyPrice    Float  @default(0)
+  margin      Float  @default(0)
+  sellOrders  Int    @default(0)
+  buyOrders   Int    @default(0)
+  sellVolume  Int    @default(0)
+  buyVolume   Int    @default(0)
+  totalVolume Int    @default(0)
+  regionCount Int    @default(0)
+  updatedAt   DateTime @default(now())
+
+  @@index([totalVolume])
+  @@index([typeName])
+  @@index([sellPrice])
+  @@index([buyPrice])
+  @@index([margin])
 }
