@@ -1,0 +1,141 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ── Auth & Users ──────────────────────────────────────────────
+
+model User {
+  id            String   @id @default(cuid())
+  characterId   Int      @unique
+  characterName String
+  corporationId Int?
+  accessToken   String
+  refreshToken  String
+  tokenExpiry   DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  alerts        PriceAlert[]
+  notifications AlertNotification[]
+}
+
+// ── Static Data ───────────────────────────────────────────────
+
+model Type {
+  typeId        Int     @id
+  name          String
+  groupId       Int?
+  marketGroupId Int?
+  volume        Float?
+  iconUrl       String?
+
+  @@index([marketGroupId])
+}
+
+model Region {
+  regionId Int    @id
+  name     String
+}
+
+model Station {
+  stationId Int    @id
+  name      String
+  systemId  Int
+  regionId  Int
+
+  @@index([regionId])
+}
+
+// ── Market Data ───────────────────────────────────────────────
+
+model MarketOrder {
+  orderId      BigInt   @id
+  typeId       Int
+  regionId     Int
+  locationId   BigInt
+  systemId     Int
+  price        Float
+  volumeRemain Int
+  volumeTotal  Int
+  isBuyOrder   Boolean
+  issued       DateTime
+  duration     Int
+  minVolume    Int      @default(1)
+  range        String
+  lastSeen     DateTime @default(now())
+
+  @@index([typeId, regionId])
+  @@index([locationId])
+  @@index([isBuyOrder, typeId])
+}
+
+model MarketHistory {
+  id         Int      @id @default(autoincrement())
+  typeId     Int
+  regionId   Int
+  date       DateTime
+  average    Float
+  highest    Float
+  lowest     Float
+  orderCount Int
+  volume     BigInt
+
+  @@unique([typeId, regionId, date])
+  @@index([typeId, regionId, date])
+}
+
+model GlobalPrice {
+  typeId        Int      @id
+  adjustedPrice Float?
+  averagePrice  Float?
+  updatedAt     DateTime @default(now())
+}
+
+// ── Alerts ────────────────────────────────────────────────────
+
+model PriceAlert {
+  id               Int       @id @default(autoincrement())
+  userId           String
+  typeId           Int
+  regionId         Int?
+  thresholdPercent Float
+  isActive         Boolean   @default(true)
+  lastTriggered    DateTime?
+  createdAt        DateTime  @default(now())
+
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notifications AlertNotification[]
+
+  @@index([userId, isActive])
+}
+
+model AlertNotification {
+  id           Int      @id @default(autoincrement())
+  alertId      Int
+  userId       String
+  price        Float
+  averagePrice Float
+  orderId      BigInt?
+  message      String
+  read         Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  alert PriceAlert @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+}
+
+// ── ETag Cache (for ESI response caching) ─────────────────────
+
+model ETagCache {
+  url       String   @id
+  etag      String
+  expiresAt DateTime
+  updatedAt DateTime @default(now())
+}
